@@ -51,7 +51,6 @@
             font-size: 16px;
             margin-top: 16px;
         }
-        .btn-order:disabled { opacity: 0.6; }
 
         .cart-item {
             display: flex;
@@ -125,7 +124,7 @@
                 <span>Итого:</span>
                 <span id="cart-total">0 BYN</span>
             </div>
-            <button class="btn btn-order" id="order-btn" onclick="submitOrder()">✅ Оформить заказ</button>
+            <button class="btn btn-order" onclick="submitOrder()">✅ Оформить заказ</button>
         </div>
     </div>
 
@@ -135,9 +134,6 @@
     </div>
 
     <script>
-        const BOT_TOKEN = "ВПИШИ_СЮДА_ТОКЕН_БОТА";
-        const ADMIN_ID = "ВПИШИ_СЮДА_ID_АДМИНА";
-
         let products = [];
         let cart = [];
 
@@ -255,7 +251,7 @@
             footerEl.style.display = 'block';
         }
 
-       async    function submitOrder() {
+        function submitOrder() {
             if (cart.length === 0) return;
 
             const tg = window.Telegram ? window.Telegram.WebApp : null;
@@ -264,54 +260,7 @@
                 return;
             }
 
-            // Формируем список товаров для отправки боту
             const orderData = {
                 items: cart.map(function(item) {
                     return { name: item.name, desc: item.desc, price: item.price };
                 }),
-                total: cart.reduce(function(sum, item) { return sum + item.price; }, 0)
-            };
-
-            // Передаем заказ напрямую в Python-бота (работает без интернета к API и без CORS!)
-            tg.sendData(JSON.stringify(orderData));
-        }
-
-
-            const msg = "🔥 <b>НОВЫЙ ЗАКАЗ ИЗ LOFTYSHOP!</b>\n\n" +
-                        "👤 <b>Покупатель:</b> " + buyer + "\n\n" +
-                        "📦 <b>Список вещей:</b>\n" + list + "\n" +
-                        "💰 <b>Итого к оплате: " + total + " BYN</b>";
-
-            const apiUrl = "https://" + ["api", "telegram", "org"].join(".") + "/bot" + BOT_TOKEN + "/sendMessage";
-
-            const params = new URLSearchParams({
-                chat_id: ADMIN_ID,
-                text: msg,
-                parse_mode: 'HTML'
-            });
-
-            try {
-                await fetch(apiUrl + "?" + params.toString(), {
-                    method: 'GET',
-                    mode: 'no-cors'
-                });
-
-                cart = [];
-                updateCartCounter();
-                if (tg) {
-                    tg.showAlert("✅ Заказ успешно оформлен! Продавец получил уведомление и скоро напишет вам.");
-                    tg.close();
-                } else {
-                    alert("Заказ отправлен!");
-                    switchTab('catalog');
-                }
-            } catch (e) {
-                alert("Ошибка сети при отправке заказа.");
-            } finally {
-                btn.disabled = false;
-                btn.innerText = "✅ Оформить заказ";
-            }
-        }
-    </script>
-</body>
-</html>
