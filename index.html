@@ -253,14 +253,20 @@
 
         function submitOrder() {
             if (cart.length === 0) return;
-
             const tg = window.Telegram ? window.Telegram.WebApp : null;
             if (!tg) {
                 alert("Откройте магазин внутри Telegram!");
                 return;
             }
+            let list = [];
+            let total = 0;
+            for (let i = 0; i < cart.length; i++) {
+                list.push({ name: cart[i].name, desc: cart[i].desc, price: cart[i].price });
+                total += cart[i].price;
+                            }
+            tg.sendData(JSON.stringify({ items: list, total: total }));
+        }
+    </script>
+</body>
+</html>
 
-            const orderData = {
-                items: cart.map(function(item) {
-                    return { name: item.name, desc: item.desc, price: item.price };
-                }),
