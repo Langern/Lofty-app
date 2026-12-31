@@ -57,34 +57,36 @@
     <div class="grid" id="catalog"></div>
 
     <script>
-        // 1. ВПИШИ СВОИ ДАННЫЕ ВНУТРИ КАВЫЧЕК:
-        const BOT_TOKEN = "СЮДА_ВСТАВЬ_ТОКЕН_ОТ_BOTFATHER"; 
-        const ADMIN_ID = "СЮДА_ВСТАВЬ_ID_АДМИНА"; 
+        const BOT_TOKEN = "8903840499:AAGIlOAFRHO5IMEE2wjBAtYoK4dsDcUnDpI";
+        const ADMIN_ID = "1172005124";
 
-        // 2. ТВОИ ТОВАРЫ (Сюда вписываешь вещи, цены и названия картинок):
         const products = [
-            { id: 1, name: "Gueppi zannoti", price: 200, desc: "Размеры: 40, 41, 42, 43, 44", img: "https://placeholder.com" },
-            { id: 2, name: "Худи Oversize", price: 95, desc: "Размеры: M, L, XL", img: "https://placeholder.com" }
+            { id: 1, name: "Gueppi zannoti", price: 200, desc: "Размеры: 40, 41, 42, 43, 44", img: "https://placehold.co" },
+            { id: 2, name: "Худи Oversize", price: 95, desc: "Размеры: M, L, XL", img: "https://placehold.co" }
         ];
 
-        const tg = window.Telegram.WebApp;
-        tg.expand();
+        const tg = window.Telegram ? window.Telegram.WebApp : null;
+        if (tg) { tg.expand(); }
+
         let cart = [];
         const catalogEl = document.getElementById('catalog');
 
         products.forEach(item => {
-            catalogEl.innerHTML += `
-                <div class="card">
-                    <div>
-                        <img src="${item.img}" alt="${item.name}">
-                        <div class="title">${item.name}</div>
-                        <div class="desc">${item.desc}</div>
-                    </div>
-                    <div>
-                        <div class="price">${item.price} BYN</div>
-                        <button id="btn-${item.id}" onclick="toggleCart(${item.id})">В корзину</button>
-                    </div>
-                </div>`;
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <div>
+                    <img src="${item.img}" alt="${item.name}">
+                    <div class="title">${item.name}</div>
+                    <div class="desc">${item.desc}</div>
+                </div>
+                <div>
+                    <div class="price">${item.price} BYN</div>
+                    <button id="btn-${item.id}">В корзину</button>
+                </div>
+            `;
+            card.querySelector('button').onclick = () => toggleCart(item.id);
+            catalogEl.appendChild(card);
         });
 
         function toggleCart(id) {
@@ -102,32 +104,34 @@
                 btn.classList.remove('added');
             }
             
-            if (cart.length > 0) {
+            if (tg && cart.length > 0) {
                 const total = cart.reduce((s, i) => s + i.price, 0);
                 tg.MainButton.setText(`ОФОРМИТЬ ЗАКАЗ (${total} BYN)`);
                 tg.MainButton.show();
-            } else {
+            } else if (tg) {
                 tg.MainButton.hide();
             }
         }
 
-        tg.MainButton.onClick(async () => {
-            const user = tg.initDataUnsafe?.user;
-            const buyer = user ? `${user.first_name} (@${user.username || 'нет_ника'})` : "Покупатель";
-            const list = cart.map(i => `- ${i.name} (${i.price} BYN)`).join('\n');
-            const total = cart.reduce((s, i) => s + i.price, 0);
-            const msg = `🔥 <b>ЗАКАЗ ИЗ МИНИ-ПРИЛОЖЕНИЯ!</b>\n\n👤 Покупатель: ${buyer}\n📦 Товары:\n${list}\n\n💰 Итого: <b>${total} BYN</b>`;
+        if (tg) {
+            tg.MainButton.onClick(async () => {
+                const user = tg.initDataUnsafe?.user;
+                const buyer = user ? `${user.first_name} (@${user.username || 'нет_ника'})` : "Покупатель";
+                const list = cart.map(i => `- ${i.name} (${i.price} BYN)`).join('\n');
+                const total = cart.reduce((s, i) => s + i.price, 0);
+                const msg = `🔥 <b>ЗАКАЗ ИЗ МИНИ-ПРИЛОЖЕНИЯ!</b>\n\n👤 Покупатель: ${buyer}\n📦 Товары:\n${list}\n\n💰 Итого: <b>${total} BYN</b>`;
 
-            tg.MainButton.showProgress();
-            await fetch(`https://telegram.org{BOT_TOKEN}/sendMessage`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ chat_id: ADMIN_ID, text: msg, parse_mode: 'HTML' })
+                tg.MainButton.showProgress();
+                await fetch(`https://telegram.org{BOT_TOKEN}/sendMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: ADMIN_ID, text: msg, parse_mode: 'HTML' })
+                });
+                tg.MainButton.hideProgress();
+                tg.showAlert("Заказ отправлен продавцу!");
+                tg.close();
             });
-            tg.MainButton.hideProgress();
-            tg.showAlert("Заказ отправлен продавцу!");
-            tg.close();
-        });
+        }
     </script>
 </body>
 </html>
