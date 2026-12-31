@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Каталог</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            margin: 0;
+            padding: 16px;
+            padding-bottom: 80px;
+        }
+        h2 { margin-top: 0; font-size: 20px; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        .card {
+            background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            border-radius: 14px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .card img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 10px;
+            background: #e4e4e7;
+        }
+        .title { font-weight: 600; margin: 8px 0 4px; font-size: 15px; }
+        .desc { color: var(--tg-theme-hint-color, #707579); font-size: 12px; margin-bottom: 6px; }
+        .price { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+        button {
+            background-color: var(--tg-theme-button-color, #3390ec);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            border-radius: 10px;
+            padding: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+        }
+        button.added { background-color: #31b545; }
+    </style>
+</head>
+<body>
+
+    <h2>🛍 Каталог вещей</h2>
+    <div class="grid" id="catalog"></div>
+
+    <script>
+        // 1. ВПИШИ СВОИ ДАННЫЕ ВНУТРИ КАВЫЧЕК:
+        const BOT_TOKEN = "СЮДА_ВСТАВЬ_ТОКЕН_ОТ_BOTFATHER"; 
+        const ADMIN_ID = "СЮДА_ВСТАВЬ_ID_АДМИНА"; 
+
+        // 2. ТВОИ ТОВАРЫ (Сюда вписываешь вещи, цены и названия картинок):
+        const products = [
+            { id: 1, name: "Gueppi zannoti", price: 200, desc: "Размеры: 40, 41, 42, 43, 44", img: "https://placeholder.com" },
+            { id: 2, name: "Худи Oversize", price: 95, desc: "Размеры: M, L, XL", img: "https://placeholder.com" }
+        ];
+
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        let cart = [];
+        const catalogEl = document.getElementById('catalog');
+
+        products.forEach(item => {
+            catalogEl.innerHTML += `
+                <div class="card">
+                    <div>
+                        <img src="${item.img}" alt="${item.name}">
+                        <div class="title">${item.name}</div>
+                        <div class="desc">${item.desc}</div>
+                    </div>
+                    <div>
+                        <div class="price">${item.price} BYN</div>
+                        <button id="btn-${item.id}" onclick="toggleCart(${item.id})">В корзину</button>
+                    </div>
+                </div>`;
+        });
+
+        function toggleCart(id) {
+            const item = products.find(p => p.id === id);
+            const btn = document.getElementById(`btn-${id}`);
+            const idx = cart.findIndex(c => c.id === id);
+            
+            if (idx === -1) {
+                cart.push(item);
+                btn.innerText = "В корзине ✓";
+                btn.classList.add('added');
+            } else {
+                cart.splice(idx, 1);
+                btn.innerText = "В корзину";
+                btn.classList.remove('added');
+            }
+            
+            if (cart.length > 0) {
+                const total = cart.reduce((s, i) => s + i.price, 0);
+                tg.MainButton.setText(`ОФОРМИТЬ ЗАКАЗ (${total} BYN)`);
+                tg.MainButton.show();
+            } else {
+                tg.MainButton.hide();
+            }
+        }
+
+        tg.MainButton.onClick(async () => {
+            const user = tg.initDataUnsafe?.user;
+            const buyer = user ? `${user.first_name} (@${user.username || 'нет_ника'})` : "Покупатель";
+            const list = cart.map(i => `- ${i.name} (${i.price} BYN)`).join('\n');
+            const total = cart.reduce((s, i) => s + i.price, 0);
+            const msg = `🔥 <b>ЗАКАЗ ИЗ МИНИ-ПРИЛОЖЕНИЯ!</b>\n\n👤 Покупатель: ${buyer}\n📦 Товары:\n${list}\n\n💰 Итого: <b>${total} BYN</b>`;
+
+            tg.MainButton.showProgress();
+            await fetch(`https://telegram.org{BOT_TOKEN}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: ADMIN_ID, text: msg, parse_mode: 'HTML' })
+            });
+            tg.MainButton.hideProgress();
+            tg.showAlert("Заказ отправлен продавцу!");
+            tg.close();
+        });
+    </script>
+</body>
+</html>
