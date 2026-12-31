@@ -3,119 +3,316 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Каталог</title>
-    <script src="https://telegram.org"></script>
+    <title>LOFTYSHOP</title>
+    <script>
+        var s = document.createElement('script');
+        s.src = "https://" + ["telegram", "org"].join(".") + "/js/telegram-web-app.js";
+        document.head.appendChild(s);
+    </script>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background-color: var(--tg-theme-bg-color, #ffffff);
             color: var(--tg-theme-text-color, #000000);
-            margin: 0; padding: 16px; padding-bottom: 80px;
+            margin: 0;
+            padding: 16px;
+            padding-bottom: 90px;
         }
         h2 { margin-top: 0; font-size: 20px; }
         .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
         .card {
             background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
-            border-radius: 14px; padding: 10px;
-            display: flex; flex-direction: column; justify-content: space-between;
+            border-radius: 14px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
         }
         .card img { width: 100%; height: 150px; object-fit: cover; border-radius: 10px; background: #e4e4e7; }
         .title { font-weight: 600; margin: 8px 0 4px; font-size: 15px; }
         .desc { color: var(--tg-theme-hint-color, #707579); font-size: 12px; margin-bottom: 6px; }
         .price { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
-        button {
+        
+        .btn {
             background-color: var(--tg-theme-button-color, #3390ec);
             color: var(--tg-theme-button-text-color, #ffffff);
-            border: none; border-radius: 10px; padding: 10px; font-weight: 600; cursor: pointer; width: 100%;
+            border: none;
+            border-radius: 10px;
+            padding: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            font-size: 14px;
         }
-        button.added { background-color: #31b545; }
+        .btn.added { background-color: #31b545; }
+        .btn-order {
+            background-color: #31b545;
+            padding: 14px;
+            font-size: 16px;
+            margin-top: 16px;
+        }
+        .btn-order:disabled { opacity: 0.6; }
+
+        .cart-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            padding: 10px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+        .cart-item img { width: 55px; height: 55px; object-fit: cover; border-radius: 8px; margin-right: 12px; }
+        .cart-info { flex-grow: 1; }
+        .cart-remove {
+            background: #ff3b30;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .total-box {
+            font-size: 18px;
+            font-weight: 700;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid var(--tg-theme-hint-color, #ccc);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            display: flex;
+            border-top: 1px solid rgba(128, 128, 128, 0.2);
+            padding: 8px 16px;
+            gap: 10px;
+            z-index: 100;
+        }
+        .nav-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            background: transparent;
+            color: var(--tg-theme-text-color, #000000);
+        }
+        .nav-btn.active {
+            background-color: var(--tg-theme-button-color, #3390ec);
+            color: var(--tg-theme-button-text-color, #ffffff);
+        }
     </style>
 </head>
 <body>
-    <h2>🛍 Каталог вещей</h2>
-    <div class="grid" id="catalog">Загрузка товаров...</div>
+
+    <div id="tab-catalog">
+        <h2>🛍 Каталог вещей</h2>
+        <div class="grid" id="catalog">Загрузка товаров...</div>
+    </div>
+
+    <div id="tab-cart" style="display: none;">
+        <h2>🛒 Ваша корзина</h2>
+        <div id="cart-items"></div>
+        <div id="cart-footer" style="display: none;">
+            <div class="total-box">
+                <span>Итого:</span>
+                <span id="cart-total">0 BYN</span>
+            </div>
+            <button class="btn btn-order" id="order-btn" onclick="submitOrder()">✅ Оформить заказ</button>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <button class="nav-btn active" id="nav-catalog" onclick="switchTab('catalog')">🛍 Каталог</button>
+        <button class="nav-btn" id="nav-cart" onclick="switchTab('cart')">🛒 Корзина (0)</button>
+    </div>
 
     <script>
-        const BOT_TOKEN = "8903840499:AAGIlOAFRHO5IMEE2wjBAtYoK4dsDcUnDpI";
-        const ADMIN_ID = "1172005124";
-
-        const tg = window.Telegram ? window.Telegram.WebApp : null;
-        if (tg) { tg.expand(); }
+        const BOT_TOKEN = "ВПИШИ_СЮДА_ТОКЕН_БОТА";
+        const ADMIN_ID = "ВПИШИ_СЮДА_ID_АДМИНА";
 
         let products = [];
         let cart = [];
-        const catalogEl = document.getElementById('catalog');
+
+        window.addEventListener('load', function() {
+            if (window.Telegram && window.Telegram.WebApp) {
+                window.Telegram.WebApp.expand();
+            }
+        });
 
         fetch('./products.json?t=' + Date.now())
-            .then(res => res.json())
-            .then(data => {
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
                 products = data;
                 renderCatalog();
+            })
+            .catch(function() {
+                document.getElementById('catalog').innerHTML = '<p>Ошибка загрузки товаров</p>';
             });
 
+        function switchTab(tab) {
+            document.getElementById('tab-catalog').style.display = tab === 'catalog' ? 'block' : 'none';
+            document.getElementById('tab-cart').style.display = tab === 'cart' ? 'block' : 'none';
+            
+            document.getElementById('nav-catalog').classList.toggle('active', tab === 'catalog');
+            document.getElementById('nav-cart').classList.toggle('active', tab === 'cart');
+            
+            if (tab === 'cart') {
+                renderCart();
+            } else {
+                renderCatalog();
+            }
+        }
+
         function renderCatalog() {
+            const catalogEl = document.getElementById('catalog');
             catalogEl.innerHTML = '';
             if (products.length === 0) {
                 catalogEl.innerHTML = '<p>Товаров пока нет</p>';
                 return;
             }
-            products.forEach(item => {
+            for (let i = 0; i < products.length; i++) {
+                const item = products[i];
+                const inCart = cart.some(function(c) { return c.id === item.id; });
                 const card = document.createElement('div');
                 card.className = 'card';
-                card.innerHTML = `
-                    <div>
-                        <img src="${item.img}" alt="${item.name}">
-                        <div class="title">${item.name}</div>
-                        <div class="desc">${item.desc}</div>
-                    </div>
-                    <div>
-                        <div class="price">${item.price} BYN</div>
-                        <button id="btn-${item.id}">В корзину</button>
-                    </div>
-                `;
-                card.querySelector('button').onclick = () => toggleCart(item.id);
+                
+                const btnClass = inCart ? 'btn added' : 'btn';
+                const btnText = inCart ? 'В корзине ✓' : 'В корзину';
+                
+                card.innerHTML = 
+                    '<div>' +
+                        '<img src="' + item.img + '" alt="' + item.name + '">' +
+                        '<div class="title">' + item.name + '</div>' +
+                        '<div class="desc">' + item.desc + '</div>' +
+                    '</div>' +
+                    '<div>' +
+                        '<div class="price">' + item.price + ' BYN</div>' +
+                        '<button class="' + btnClass + '" onclick="toggleCart(' + item.id + ')">' + btnText + '</button>' +
+                    '</div>';
                 catalogEl.appendChild(card);
-            });
+            }
         }
 
         function toggleCart(id) {
-            const item = products.find(p => p.id === id);
-            const btn = document.getElementById(`btn-${id}`);
-            const idx = cart.findIndex(c => c.id === id);
-            
+            const item = products.find(function(p) { return p.id === id; });
+            const idx = cart.findIndex(function(c) { return c.id === id; });
             if (idx === -1) {
-                cart.push(item); btn.innerText = "В корзине ✓"; btn.classList.add('added');
+                cart.push(item);
             } else {
-                cart.splice(idx, 1); btn.innerText = "В корзину"; btn.classList.remove('added');
+                cart.splice(idx, 1);
             }
-            
-            if (tg && cart.length > 0) {
-                const total = cart.reduce((s, i) => s + i.price, 0);
-                tg.MainButton.setText(`ОФОРМИТЬ ЗАКАЗ (${total} BYN)`);
-                tg.MainButton.show();
-            } else if (tg) {
-                tg.MainButton.hide();
-            }
+            updateCartCounter();
+            renderCatalog();
         }
 
-        if (tg) {
-            tg.MainButton.onClick(async () => {
-                const user = tg.initDataUnsafe?.user;
-                const buyer = user ? `${user.first_name} (@${user.username || 'нет_ника'})` : "Покупатель";
-                const list = cart.map(i => `- ${i.name} (${i.price} BYN)`).join('\n');
-                const total = cart.reduce((s, i) => s + i.price, 0);
-                const msg = `🔥 <b>ЗАКАЗ ИЗ МИНИ-ПРИЛОЖЕНИЯ!</b>\n\n👤 Покупатель: ${buyer}\n📦 Товары:\n${list}\n\n💰 Итого: <b>${total} BYN</b>`;
+        function removeFromCart(id) {
+            cart = cart.filter(function(c) { return c.id !== id; });
+            updateCartCounter();
+            renderCart();
+        }
 
-                tg.MainButton.showProgress();
-                await fetch(`https://telegram.org{BOT_TOKEN}/sendMessage`, {
+        function updateCartCounter() {
+            document.getElementById('nav-cart').innerText = '🛒 Корзина (' + cart.length + ')';
+        }
+
+        function renderCart() {
+            const cartEl = document.getElementById('cart-items');
+            const footerEl = document.getElementById('cart-footer');
+            cartEl.innerHTML = '';
+
+            if (cart.length === 0) {
+                cartEl.innerHTML = '<p style="color: gray;">В корзине пока пусто. Выберите вещи в каталоге!</p>';
+                footerEl.style.display = 'none';
+                return;
+            }
+
+            let total = 0;
+            for (let i = 0; i < cart.length; i++) {
+                const item = cart[i];
+                total += item.price;
+                const row = document.createElement('div');
+                row.className = 'cart-item';
+                row.innerHTML = 
+                    '<img src="' + item.img + '" alt="' + item.name + '">' +
+                    '<div class="cart-info">' +
+                        '<div style="font-weight: 600;">' + item.name + '</div>' +
+                        '<div style="font-size: 13px; color: gray;">' + item.desc + '</div>' +
+                        '<div style="font-weight: 700; margin-top: 2px;">' + item.price + ' BYN</div>' +
+                    '</div>' +
+                    '<button class="cart-remove" onclick="removeFromCart(' + item.id + ')">✕</button>';
+                cartEl.appendChild(row);
+            }
+
+            document.getElementById('cart-total').innerText = total + ' BYN';
+            footerEl.style.display = 'block';
+        }
+
+       async function submitOrder() {
+            if (cart.length === 0) return;
+
+            const btn = document.getElementById('order-btn');
+            btn.disabled = true;
+            btn.innerText = "⏳ Отправка заказа...";
+
+            const tg = window.Telegram ? window.Telegram.WebApp : null;
+            const user = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+            const buyer = user
+                ? user.first_name + (user.username ? " (@" + user.username + ")" : "") + " (ID: " + user.id + ")"
+                : "Покупатель";
+
+            let list = "";
+            let total = 0;
+            for (let i = 0; i < cart.length; i++) {
+                const item = cart[i];
+                list += (i + 1) + ". <b>" + item.name + "</b> (" + item.desc + ") — " + item.price + " BYN\n";
+                total += item.price;
+            }
+
+            const msg = "🔥 <b>НОВЫЙ ЗАКАЗ ИЗ LOFTYSHOP!</b>\n\n" +
+                        "👤 <b>Покупатель:</b> " + buyer + "\n\n" +
+                        "📦 <b>Список вещей:</b>\n" + list + "\n" +
+                        "💰 <b>Итого к оплате: " + total + " BYN</b>";
+
+            const apiUrl = "https://" + ["api", "telegram", "org"].join(".") + "/bot" + BOT_TOKEN + "/sendMessage";
+
+            try {
+                const response = await fetch(apiUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ chat_id: ADMIN_ID, text: msg, parse_mode: 'HTML' })
+                    body: JSON.stringify({
+                        chat_id: ADMIN_ID,
+                        text: msg,
+                        parse_mode: 'HTML'
+                    })
                 });
-                tg.MainButton.hideProgress();
-                tg.showAlert("Заказ отправлен продавцу!");
-                tg.close();
-            });
+
+                if (response.ok) {
+                    cart = [];
+                    updateCartCounter();
+                    if (tg) {
+                        tg.showAlert("✅ Заказ успешно оформлен! Продавец получил уведомление и скоро напишет вам.");
+                        tg.close();
+                    } else {
+                        alert("Заказ отправлен!");
+                        switchTab('catalog');
+                    }
+                } else {
+                    alert("Ошибка Telegram API. Проверь BOT_TOKEN и ADMIN_ID!");
+                }
+            } catch (e) {
+                alert("Ошибка сети при отправке заказа.");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "✅ Оформить заказ";
+            }
         }
     </script>
 </body>
