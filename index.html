@@ -10,84 +10,73 @@
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background-color: var(--tg-theme-bg-color, #ffffff);
             color: var(--tg-theme-text-color, #000000);
-            margin: 0;
-            padding: 16px;
-            padding-bottom: 80px;
+            margin: 0; padding: 16px; padding-bottom: 80px;
         }
         h2 { margin-top: 0; font-size: 20px; }
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-        }
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
         .card {
             background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
-            border-radius: 14px;
-            padding: 10px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
+            border-radius: 14px; padding: 10px;
+            display: flex; flex-direction: column; justify-content: space-between;
         }
-        .card img {
-            width: 100%;
-            height: 150px;
-            object-fit: cover;
-            border-radius: 10px;
-            background: #e4e4e7;
-        }
+        .card img { width: 100%; height: 150px; object-fit: cover; border-radius: 10px; background: #e4e4e7; }
         .title { font-weight: 600; margin: 8px 0 4px; font-size: 15px; }
         .desc { color: var(--tg-theme-hint-color, #707579); font-size: 12px; margin-bottom: 6px; }
         .price { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
         button {
             background-color: var(--tg-theme-button-color, #3390ec);
             color: var(--tg-theme-button-text-color, #ffffff);
-            border: none;
-            border-radius: 10px;
-            padding: 10px;
-            font-weight: 600;
-            cursor: pointer;
-            width: 100%;
+            border: none; border-radius: 10px; padding: 10px; font-weight: 600; cursor: pointer; width: 100%;
         }
         button.added { background-color: #31b545; }
     </style>
 </head>
 <body>
-
     <h2>🛍 Каталог вещей</h2>
-    <div class="grid" id="catalog"></div>
+    <div class="grid" id="catalog">Загрузка товаров...</div>
 
     <script>
-        const BOT_TOKEN = "8903840499:AAGIlOAFRHO5IMEE2wjBAtYoK4dsDcUnDpI";
-        const ADMIN_ID = "1172005124";
-
-        const products = [
-            { id: 1, name: "Gueppi zannoti", price: 200, desc: "Размеры: 40, 41, 42, 43, 44", img: "https://placehold.co" },
-            { id: 2, name: "Худи Oversize", price: 95, desc: "Размеры: M, L, XL", img: "https://placehold.co" }
-        ];
+        const BOT_TOKEN = "ВПИШИ_СЮДА_ТОКЕН_БОТА";
+        const ADMIN_ID = "ВПИШИ_СЮДА_ID_АДМИНА";
 
         const tg = window.Telegram ? window.Telegram.WebApp : null;
         if (tg) { tg.expand(); }
 
+        let products = [];
         let cart = [];
         const catalogEl = document.getElementById('catalog');
 
-        products.forEach(item => {
-            const card = document.createElement('div');
-            card.className = 'card';
-            card.innerHTML = `
-                <div>
-                    <img src="${item.img}" alt="${item.name}">
-                    <div class="title">${item.name}</div>
-                    <div class="desc">${item.desc}</div>
-                </div>
-                <div>
-                    <div class="price">${item.price} BYN</div>
-                    <button id="btn-${item.id}">В корзину</button>
-                </div>
-            `;
-            card.querySelector('button').onclick = () => toggleCart(item.id);
-            catalogEl.appendChild(card);
-        });
+        fetch('./products.json?t=' + Date.now())
+            .then(res => res.json())
+            .then(data => {
+                products = data;
+                renderCatalog();
+            });
+
+        function renderCatalog() {
+            catalogEl.innerHTML = '';
+            if (products.length === 0) {
+                catalogEl.innerHTML = '<p>Товаров пока нет</p>';
+                return;
+            }
+            products.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div>
+                        <img src="${item.img}" alt="${item.name}">
+                        <div class="title">${item.name}</div>
+                        <div class="desc">${item.desc}</div>
+                    </div>
+                    <div>
+                        <div class="price">${item.price} BYN</div>
+                        <button id="btn-${item.id}">В корзину</button>
+                    </div>
+                `;
+                card.querySelector('button').onclick = () => toggleCart(item.id);
+                catalogEl.appendChild(card);
+            });
+        }
 
         function toggleCart(id) {
             const item = products.find(p => p.id === id);
@@ -95,13 +84,9 @@
             const idx = cart.findIndex(c => c.id === id);
             
             if (idx === -1) {
-                cart.push(item);
-                btn.innerText = "В корзине ✓";
-                btn.classList.add('added');
+                cart.push(item); btn.innerText = "В корзине ✓"; btn.classList.add('added');
             } else {
-                cart.splice(idx, 1);
-                btn.innerText = "В корзину";
-                btn.classList.remove('added');
+                cart.splice(idx, 1); btn.innerText = "В корзину"; btn.classList.remove('added');
             }
             
             if (tg && cart.length > 0) {
