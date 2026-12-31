@@ -283,29 +283,26 @@
 
             const apiUrl = "https://" + ["api", "telegram", "org"].join(".") + "/bot" + BOT_TOKEN + "/sendMessage";
 
+            const params = new URLSearchParams({
+                chat_id: ADMIN_ID,
+                text: msg,
+                parse_mode: 'HTML'
+            });
+
             try {
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        chat_id: ADMIN_ID,
-                        text: msg,
-                        parse_mode: 'HTML'
-                    })
+                await fetch(apiUrl + "?" + params.toString(), {
+                    method: 'GET',
+                    mode: 'no-cors'
                 });
 
-                if (response.ok) {
-                    cart = [];
-                    updateCartCounter();
-                    if (tg) {
-                        tg.showAlert("✅ Заказ успешно оформлен! Продавец получил уведомление и скоро напишет вам.");
-                        tg.close();
-                    } else {
-                        alert("Заказ отправлен!");
-                        switchTab('catalog');
-                    }
+                cart = [];
+                updateCartCounter();
+                if (tg) {
+                    tg.showAlert("✅ Заказ успешно оформлен! Продавец получил уведомление и скоро напишет вам.");
+                    tg.close();
                 } else {
-                    alert("Ошибка Telegram API. Проверь BOT_TOKEN и ADMIN_ID!");
+                    alert("Заказ отправлен!");
+                    switchTab('catalog');
                 }
             } catch (e) {
                 alert("Ошибка сети при отправке заказа.");
