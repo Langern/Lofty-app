@@ -255,26 +255,27 @@
             footerEl.style.display = 'block';
         }
 
-       async function submitOrder() {
+       async    function submitOrder() {
             if (cart.length === 0) return;
 
-            const btn = document.getElementById('order-btn');
-            btn.disabled = true;
-            btn.innerText = "⏳ Отправка заказа...";
-
             const tg = window.Telegram ? window.Telegram.WebApp : null;
-            const user = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
-            const buyer = user
-                ? user.first_name + (user.username ? " (@" + user.username + ")" : "") + " (ID: " + user.id + ")"
-                : "Покупатель";
-
-            let list = "";
-            let total = 0;
-            for (let i = 0; i < cart.length; i++) {
-                const item = cart[i];
-                list += (i + 1) + ". <b>" + item.name + "</b> (" + item.desc + ") — " + item.price + " BYN\n";
-                total += item.price;
+            if (!tg) {
+                alert("Откройте магазин внутри Telegram!");
+                return;
             }
+
+            // Формируем список товаров для отправки боту
+            const orderData = {
+                items: cart.map(function(item) {
+                    return { name: item.name, desc: item.desc, price: item.price };
+                }),
+                total: cart.reduce(function(sum, item) { return sum + item.price; }, 0)
+            };
+
+            // Передаем заказ напрямую в Python-бота (работает без интернета к API и без CORS!)
+            tg.sendData(JSON.stringify(orderData));
+        }
+
 
             const msg = "🔥 <b>НОВЫЙ ЗАКАЗ ИЗ LOFTYSHOP!</b>\n\n" +
                         "👤 <b>Покупатель:</b> " + buyer + "\n\n" +
